@@ -553,7 +553,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (correctCount >= maxQuestions) return
         currentQuestion = QuestionBank.nextRandomQuestion(this)
         val q = currentQuestion!!
-
+        // 👉 新增這 2 行：進入新題目時清除上一題的綠色提示與底框
+        feedbackBannerText.text = ""
+        feedbackBannerText.background = null
+        
         revengeBadgeText.visibility = if (q.isRevenge) View.VISIBLE else View.GONE
 
         when (q.mode) {
