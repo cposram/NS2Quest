@@ -343,6 +343,11 @@
         document.getElementById('optionsGrid').innerHTML = '';
         return;
       }
+
+      // 👉 新增這 2 行：進入新題目時立刻清空上一題的綠色提示
+      const fb = document.getElementById('feedbackText');
+      fb.textContent = '';
+
       if (deck.length === 0) rebuildDeck();
       const item = deck.shift();
       const wrongSet = getWrongSet();
