@@ -10,7 +10,9 @@ data class VocabItem(
     val meaning: String,
     val word: String,
     val distractors: List<String>,
-    val mode: String = "normal" // "normal" 或 "listening"（純聽力盲測）
+    val mode: String = "normal", // "normal", "cloze", "listening", "phonics"
+    val speechPrompt: String = "",
+    val fullSentence: String = ""
 )
 
 data class QuizQuestion(
@@ -20,6 +22,8 @@ data class QuizQuestion(
     val options: List<String>,
     val correctIndex: Int,
     val mode: String = "normal",
+    val speechPrompt: String = "",
+    val fullSentence: String = "",
     val isRevenge: Boolean = false
 )
 
@@ -37,20 +41,38 @@ object QuestionBank {
     private const val REMOTE_CONFIG_URL =
         "https://raw.githubusercontent.com/cposram/NS2Quest/main/questions.json"
 
-    private const val PREF_NAME = "ns2_quest_cloud_cache_v1"
+    private const val PREF_NAME = "ns2_quest_cloud_cache_v3"
     private const val KEY_CACHED_JSON = "cached_questions_json"
     private const val KEY_WRONG_WORDS = "wrong_words_set"
 
-    // 內建保底題庫（僅在首次安裝且完全無網路時啟用）
     private val fallbackList = listOf(
-        VocabItem("動詞", "決定；下定決心", "decide", listOf("arrive", "borrow", "invite"), "normal"),
-        VocabItem("動詞", "到達；抵達", "arrive", listOf("decide", "forget", "choose"), "normal"),
-        VocabItem("動詞", "保護", "protect", listOf("prepare", "provide", "promise"), "normal"),
-        VocabItem("形容詞", "重要的", "important", listOf("impossible", "interesting", "independent"), "normal"),
-        VocabItem("形容詞", "危險的", "dangerous", listOf("delicious", "different", "difficult"), "normal"),
-        VocabItem("名詞", "環境", "environment", listOf("equipment", "excitement", "experiment"), "normal"),
-        VocabItem("名詞", "知識；學問", "knowledge", listOf("language", "message", "package"), "normal"),
-        VocabItem("副詞", "仔細地；小心地", "carefully", listOf("certainly", "clearly", "completely"), "normal")
+        VocabItem(
+            "句子克漏字・動詞",
+            "I _____ to finish my homework before playing Switch.\n（決定；下定決心）",
+            "decide",
+            listOf("arrive", "borrow", "invite"),
+            "cloze",
+            "decide",
+            "I decide to finish my homework before playing Switch."
+        ),
+        VocabItem(
+            "聽力直覺反應",
+            "🎧 聽懂英文問題，選出最合理的回答！",
+            "It's sunny outside!",
+            listOf("I'm ten years old.", "It's under the bed."),
+            "listening",
+            "How's the weather today?",
+            "It's sunny outside!"
+        ),
+        VocabItem(
+            "自然發音辨字",
+            "🔤 仔細聽發音，分辨拼字選出正確單字！",
+            "ship",
+            listOf("sheep", "shop"),
+            "phonics",
+            "ship",
+            "ship"
+        )
     )
 
     @Volatile
@@ -66,9 +88,6 @@ object QuestionBank {
 
     fun getConfig(): QuestConfig = currentConfig
 
-    /**
-     * 啟動時立即從本機快取載入（0 毫秒延遲，不卡住電視畫面）
-     */
     @Synchronized
     fun initFromCache(context: Context): QuestConfig {
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -91,9 +110,6 @@ object QuestionBank {
         return currentConfig
     }
 
-    /**
-     * 背景向 GitHub 抓取最新 questions.json 並更新本機快取
-     */
     fun syncFromCloud(context: Context): Pair<Boolean, QuestConfig> {
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         return try {
@@ -140,9 +156,16 @@ object QuestionBank {
                 val category = obj.optString("category", "單字").trim().ifEmpty { "單字" }
                 val meaning = obj.optString("meaning", "").trim()
                 val word = obj.optString("word", "").trim()
-                val mode = obj.optString("mode", "normal").trim().lowercase()
+                val rawMode = obj.optString("mode", "normal").trim().lowercase()
+                val speechPrompt = obj.optString("speechPrompt", word).trim().ifEmpty { word }
+                val fullSentence = obj.optString("fullSentence", word).trim().ifEmpty { word }
 
                 if (meaning.isEmpty() || word.isEmpty()) continue
+
+                val normalizedMode = when (rawMode) {
+                    "cloze", "listening", "phonics" -> rawMode
+                    else -> "normal"
+                }
 
                 val distList = mutableListOf<String>()
                 val distArray = obj.optJSONArray("distractors")
@@ -160,7 +183,9 @@ object QuestionBank {
                         meaning = meaning,
                         word = word,
                         distractors = distList,
-                        mode = if (mode == "listening") "listening" else "normal"
+                        mode = normalizedMode,
+                        speechPrompt = speechPrompt,
+                        fullSentence = fullSentence
                     )
                 )
             }
@@ -181,9 +206,6 @@ object QuestionBank {
         }
     }
 
-    /**
-     * 智慧錯題加權：記錄答錯單字，並將其安插回牌組前方以便稍後復仇挑戰
-     */
     @Synchronized
     fun recordWrongWord(context: Context, item: VocabItem) {
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -197,9 +219,6 @@ object QuestionBank {
         }
     }
 
-    /**
-     * 答對後解除該單字的錯題標記
-     */
     @Synchronized
     fun recordCorrectWord(context: Context, word: String) {
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -233,9 +252,6 @@ object QuestionBank {
         shuffledDeck = (wrongFirst + remaining).toMutableList()
     }
 
-    /**
-     * 從洗牌後的題庫抽取下一題（優先出錯題，整輪不重複，三個選項每次隨機排列）
-     */
     @Synchronized
     fun nextRandomQuestion(context: Context): QuizQuestion {
         if (shuffledDeck.isEmpty()) {
@@ -250,6 +266,7 @@ object QuestionBank {
         val pool = item.distractors.toMutableList()
         if (pool.size < 2) {
             val extra = activeVocabList
+                .filter { it.mode == item.mode }
                 .map { it.word }
                 .filter { !it.equals(item.word, ignoreCase = true) && !pool.contains(it) }
                 .shuffled()
@@ -267,6 +284,8 @@ object QuestionBank {
             options = mixedOptions,
             correctIndex = correctIndex,
             mode = item.mode,
+            speechPrompt = item.speechPrompt.ifEmpty { item.word },
+            fullSentence = item.fullSentence.ifEmpty { item.word },
             isRevenge = isRevenge
         )
     }
