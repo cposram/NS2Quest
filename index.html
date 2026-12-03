@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NS2 勇者試煉" />
+  <title>⚔️ NS2 勇者英語試煉（隨身行動版）</title>
+  <style>
+    :root {
+      --bg: #090e1a;
+      --card: #111a2e;
+      --hud: #13203b;
+      --cyan: #38bdf8;
+      --gold: #facc15;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top, 16px) 16px env(safe-area-inset-bottom, 20px);
+      background: radial-gradient(circle at top, #13203b 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sync-pill {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #0f2942;
+      border: 1px solid #0284c7;
+      color: #7dd3fc;
+    }
+    .combo-pill {
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #c2410c;
+      border: 1px solid #fb923c;
+      color: #fff;
+      display: none;
+    }
+    .hud-card {
+      background: var(--hud);
+      border: 1.5px solid #2563eb;
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .rank-label { font-weight: 800; color: var(--cyan); font-size: 1rem; }
+    .score-label { font-weight: 800; color: var(--gold); font-size: 1.05rem; }
+    .energy-track {
+      width: 100%;
+      height: 14px;
+      background: #090e1a;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      overflow: hidden;
+      padding: 2px;
+    }
+    .energy-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #06b6d4, #3b82f6, #facc15);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .quest-card {
+      background: var(--card);
+      border: 1.5px solid #1e3a8a;
+      border-radius: 22px;
+      padding: 24px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .badge {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: #1e1b4b;
+      border: 1px solid #6366f1;
+      color: #a5b4fc;
+    }
+    .badge.revenge {
+      background: #7f1d1d;
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+    .meaning {
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      font-weight: 800;
+      line-height: 1.3;
+      margin: 4px 0;
+    }
+    .speak-btn {
+      background: #0369a1;
+      color: #e0f2fe;
+      border: 1.5px solid #38bdf8;
+      border-radius: 14px;
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .speak-btn:active { transform: scale(0.96); }
+    .feedback {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 12px;
+      min-height: 34px;
+    }
+    .options {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .opt-btn {
+      background: #1e293b;
+      color: #fff;
+      border: 2px solid #475569;
+      border-radius: 16px;
+      padding: 18px 14px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    }
+    .opt-btn:active { transform: scale(0.97); }
+    .opt-btn.correct { background: #059669; border-color: #facc15; }
+    .opt-btn.wrong { background: #7f1d1d; border-color: #ef4444; animation: shake 0.25s; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    .bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .action-btn {
+      flex: 1;
+      min-width: 160px;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 18px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+    }
+    .settle-btn { background: #059669; }
+    .settle-btn.disabled { background: #334155; color: #94a3b8; }
+    .reset-btn { background: #3f1d24; color: #fca5a5; border: 1.5px solid #7f1d1d; flex: 0 0 auto; }
+    .timer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 14, 26, 0.96);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 99;
+      gap: 18px;
+    }
+    .timer-clock {
+      font-size: 4rem;
+      font-weight: 900;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">⚔️ NS2 勇者英語試煉 <span id="syncPill" class="sync-pill">📦 載入中...</span></div>
+      <div id="comboPill" class="combo-pill">🔥 x2 COMBO!</div>
+    </div>
+
+    <div class="hud-card">
+      <div class="hud-row">
+        <div id="rankLabel" class="rank-label">🌱 見習勇者・準備出發</div>
+        <div id="scoreLabel" class="score-label">已破關 0 / 20 題 ＝ ⚡ 0 分鐘</div>
+      </div>
+      <div class="energy-track">
+        <div id="energyFill" class="energy-fill"></div>
+      </div>
+    </div>
+
+    <div id="questCard" class="quest-card">
+      <div class="badges">
+        <span id="catBadge" class="badge">會考單字</span>
+        <span id="revBadge" class="badge revenge" style="display:none;">⚡ 錯題復仇戰</span>
+      </div>
+      <div id="meaningText" class="meaning">載入題庫中...</div>
+      <button id="speakBtn" class="speak-btn" onclick="speakCurrent()">🔊 聽單字發音提示</button>
+      <div id="feedbackText" class="feedback">✨ 選出正確英文單字，累積遊玩能量！</div>
+      <div class="options" id="optionsGrid"></div>
+    </div>
+
+    <div class="bottom-bar">
+      <button id="settleBtn" class="action-btn settle-btn disabled" onclick="settlePlay()">🎮 結算時間（目前 0 分鐘）</button>
+      <button class="action-btn reset-btn" onclick="resetProgress()">🔄 重置</button>
+    </div>
+  </div>
+
+  <div id="timerOverlay" class="timer-overlay">
+    <div style="font-size:1.5rem; font-weight:800; color:#38bdf8;">🎮 勇者遊玩計時中</div>
+    <div id="timerClock" class="timer-clock">20:00</div>
+    <div id="timerNote" style="color:#94a3b8;">時間過半會提醒換人，最後 1 分鐘提醒存檔！</div>
+    <button class="action-btn reset-btn" onclick="stopTimerOverlay()">結束計時並返回試煉</button>
+  </div>
+
+  <script>
+    const EMBEDDED_FALLBACK = {"minutesPerQuestion": 2, "maxQuestions": 20, "bufferMinutes": 3, "speechRate": 0.88, "questions": [{"category": "動詞", "meaning": "決定；下定決心", "word": "decide", "distractors": ["arrive", "borrow", "invite"], "mode": "normal"}, {"category": "動詞", "meaning": "到達；抵達", "word": "arrive", "distractors": ["decide", "forget", "choose"], "mode": "normal"}, {"category": "動詞", "meaning": "借入；借用", "word": "borrow", "distractors": ["lend", "return", "order"], "mode": "normal"}, {"category": "動詞", "meaning": "借出；把東西借給人", "word": "lend", "distractors": ["borrow", "spend", "save"], "mode": "normal"}, {"category": "動詞", "meaning": "邀請", "word": "invite", "distractors": ["invent", "include", "improve"], "mode": "normal"}, {"category": "動詞", "meaning": "準備", "word": "prepare", "distractors": ["practice", "protect", "promise"], "mode": "normal"}, {"category": "動詞", "meaning": "練習", "word": "practice", "distractors": ["prepare", "provide", "produce"], "mode": "normal"}, {"category": "動詞", "meaning": "解釋；說明", "word": "explain", "distractors": ["expect", "express", "excuse"], "mode": "normal"}, {"category": "動詞", "meaning": "相信", "word": "believe", "distractors": ["become", "belong", "behave"], "mode": "normal"}, {"category": "動詞", "meaning": "記得；牢記", "word": "remember", "distractors": ["forget", "repeat", "receive"], "mode": "normal"}, {"category": "動詞", "meaning": "忘記", "word": "forget", "distractors": ["remember", "forgive", "follow"], "mode": "normal"}, {"category": "動詞", "meaning": "了解；明白", "word": "understand", "distractors": ["underline", "undertake", "introduce"], "mode": "normal"}, {"category": "動詞", "meaning": "改善；進步", "word": "improve", "distractors": ["invent", "invite", "imagine"], "mode": "normal"}, {"category": "動詞", "meaning": "保護", "word": "protect", "distractors": ["prepare", "provide", "promise"], "mode": "normal"}, {"category": "動詞", "meaning": "收集；蒐集", "word": "collect", "distractors": ["correct", "connect", "control"], "mode": "normal"}, {"category": "動詞", "meaning": "創造；創作", "word": "create", "distractors": ["cross", "count", "cover"], "mode": "normal"}, {"category": "動詞", "meaning": "發現；發覺", "word": "discover", "distractors": ["discuss", "disappear", "describe"], "mode": "normal"}, {"category": "動詞", "meaning": "討論", "word": "discuss", "distractors": ["discover", "decide", "design"], "mode": "normal"}, {"category": "動詞", "meaning": "期待；預料", "word": "expect", "distractors": ["explain", "express", "escape"], "mode": "normal"}, {"category": "動詞", "meaning": "表達；表示", "word": "express", "distractors": ["expect", "explain", "exercise"], "mode": "normal"}, {"category": "動詞", "meaning": "跟隨；遵守", "word": "follow", "distractors": ["borrow", "finish", "forgive"], "mode": "normal"}, {"category": "動詞", "meaning": "猜測", "word": "guess", "distractors": ["guide", "guard", "greet"], "mode": "normal"}, {"category": "動詞", "meaning": "發生", "word": "happen", "distractors": ["hurry", "handle", "hang"], "mode": "normal"}, {"category": "動詞", "meaning": "想像", "word": "imagine", "distractors": ["improve", "invite", "include"], "mode": "normal"}, {"category": "動詞", "meaning": "包含；包括", "word": "include", "distractors": ["invite", "invent", "increase"], "mode": "normal"}, {"category": "動詞", "meaning": "注意到；察覺", "word": "notice", "distractors": ["nod", "knock", "need"], "mode": "normal"}, {"category": "動詞", "meaning": "提供；主動給予", "word": "offer", "distractors": ["order", "open", "own"], "mode": "normal"}, {"category": "動詞", "meaning": "點餐；命令；訂購", "word": "order", "distractors": ["offer", "obey", "occur"], "mode": "normal"}, {"category": "動詞", "meaning": "承諾；答應", "word": "promise", "distractors": ["protect", "prepare", "practice"], "mode": "normal"}, {"category": "動詞", "meaning": "收到；接到", "word": "receive", "distractors": ["refuse", "repeat", "return"], "mode": "normal"}, {"category": "動詞", "meaning": "拒絕", "word": "refuse", "distractors": ["receive", "reduce", "repair"], "mode": "normal"}, {"category": "動詞", "meaning": "重複", "word": "repeat", "distractors": ["report", "return", "reply"], "mode": "normal"}, {"category": "動詞", "meaning": "解決（問題）；解答", "word": "solve", "distractors": ["save", "serve", "share"], "mode": "normal"}, {"category": "動詞", "meaning": "支持；支撐", "word": "support", "distractors": ["surprise", "suppose", "survive"], "mode": "normal"}, {"category": "動詞", "meaning": "選擇", "word": "choose", "distractors": ["change", "check", "chase"], "mode": "normal"}, {"category": "動詞", "meaning": "攜帶；搬運", "word": "carry", "distractors": ["catch", "cause", "care"], "mode": "normal"}, {"category": "動詞", "meaning": "建造；建築", "word": "build", "distractors": ["burn", "blow", "break"], "mode": "normal"}, {"category": "動詞", "meaning": "修理", "word": "repair", "distractors": ["repeat", "report", "return"], "mode": "normal"}, {"category": "動詞", "meaning": "分享；共用", "word": "share", "distractors": ["shake", "shine", "shout"], "mode": "normal"}, {"category": "動詞", "meaning": "節省；拯救", "word": "save", "distractors": ["solve", "serve", "send"], "mode": "normal"}, {"category": "形容詞", "meaning": "危險的", "word": "dangerous", "distractors": ["delicious", "different", "difficult"], "mode": "normal"}, {"category": "形容詞", "meaning": "方便的；便利的", "word": "convenient", "distractors": ["comfortable", "confident", "common"], "mode": "normal"}, {"category": "形容詞", "meaning": "舒適的；舒服的", "word": "comfortable", "distractors": ["convenient", "careful", "colorful"], "mode": "normal"}, {"category": "形容詞", "meaning": "美味的；好吃的", "word": "delicious", "distractors": ["dangerous", "different", "diligent"], "mode": "normal"}, {"category": "形容詞", "meaning": "不同的", "word": "different", "distractors": ["difficult", "diligent", "dangerous"], "mode": "normal"}, {"category": "形容詞", "meaning": "困難的", "word": "difficult", "distractors": ["different", "delicious", "dirty"], "mode": "normal"}, {"category": "形容詞", "meaning": "昂貴的", "word": "expensive", "distractors": ["excellent", "exciting", "empty"], "mode": "normal"}, {"category": "形容詞", "meaning": "有名的；著名的", "word": "famous", "distractors": ["favorite", "foreign", "friendly"], "mode": "normal"}, {"category": "形容詞", "meaning": "最喜愛的", "word": "favorite", "distractors": ["famous", "foreign", "fantastic"], "mode": "normal"}, {"category": "形容詞", "meaning": "外國的", "word": "foreign", "distractors": ["famous", "favorite", "formal"], "mode": "normal"}, {"category": "形容詞", "meaning": "友善的；親切的", "word": "friendly", "distractors": ["lonely", "lovely", "lively"], "mode": "normal"}, {"category": "形容詞", "meaning": "健康的", "word": "healthy", "distractors": ["heavy", "hungry", "honest"], "mode": "normal"}, {"category": "形容詞", "meaning": "誠實的", "word": "honest", "distractors": ["humble", "hungry", "healthy"], "mode": "normal"}, {"category": "形容詞", "meaning": "重要的", "word": "important", "distractors": ["impossible", "interesting", "independent"], "mode": "normal"}, {"category": "形容詞", "meaning": "有趣的", "word": "interesting", "distractors": ["important", "intelligent", "international"], "mode": "normal"}, {"category": "形容詞", "meaning": "懶惰的", "word": "lazy", "distractors": ["crazy", "dizzy", "busy"], "mode": "normal"}, {"category": "形容詞", "meaning": "孤單的；寂寞的", "word": "lonely", "distractors": ["lovely", "friendly", "lively"], "mode": "normal"}, {"category": "形容詞", "meaning": "現代的；摩登的", "word": "modern", "distractors": ["modest", "magic", "major"], "mode": "normal"}, {"category": "形容詞", "meaning": "緊張的；焦慮的", "word": "nervous", "distractors": ["noisy", "natural", "normal"], "mode": "normal"}, {"category": "形容詞", "meaning": "有禮貌的", "word": "polite", "distractors": ["popular", "possible", "public"], "mode": "normal"}, {"category": "形容詞", "meaning": "受歡迎的；流行的", "word": "popular", "distractors": ["polite", "possible", "patient"], "mode": "normal"}, {"category": "形容詞", "meaning": "可能的", "word": "possible", "distractors": ["polite", "popular", "powerful"], "mode": "normal"}, {"category": "形容詞", "meaning": "驕傲的；引以為榮的", "word": "proud", "distractors": ["loud", "round", "crowded"], "mode": "normal"}, {"category": "形容詞", "meaning": "安靜的", "word": "quiet", "distractors": ["quick", "quite", "cute"], "mode": "normal"}, {"category": "形容詞", "meaning": "安全的", "word": "safe", "distractors": ["same", "save", "soft"], "mode": "normal"}, {"category": "形容詞", "meaning": "嚴肅的；嚴重的", "word": "serious", "distractors": ["similar", "simple", "special"], "mode": "normal"}, {"category": "形容詞", "meaning": "相似的；類似的", "word": "similar", "distractors": ["simple", "serious", "single"], "mode": "normal"}, {"category": "形容詞", "meaning": "簡單的；樸素的", "word": "simple", "distractors": ["similar", "single", "silent"], "mode": "normal"}, {"category": "形容詞", "meaning": "特別的；特殊的", "word": "special", "distractors": ["social", "strange", "stupid"], "mode": "normal"}, {"category": "形容詞", "meaning": "奇怪的；陌生的", "word": "strange", "distractors": ["strong", "straight", "strict"], "mode": "normal"}, {"category": "形容詞", "meaning": "成功的", "word": "successful", "distractors": ["wonderful", "careful", "helpful"], "mode": "normal"}, {"category": "形容詞", "meaning": "糟糕的；可怕的", "word": "terrible", "distractors": ["comfortable", "possible", "valuable"], "mode": "normal"}, {"category": "形容詞", "meaning": "傳統的", "word": "traditional", "distractors": ["international", "national", "natural"], "mode": "normal"}, {"category": "形容詞", "meaning": "有用的；有幫助的", "word": "useful", "distractors": ["careful", "hopeful", "painful"], "mode": "normal"}, {"category": "形容詞", "meaning": "極好的；精彩的", "word": "wonderful", "distractors": ["successful", "colorful", "powerful"], "mode": "normal"}, {"category": "名詞", "meaning": "環境", "word": "environment", "distractors": ["equipment", "excitement", "experiment"], "mode": "normal"}, {"category": "名詞", "meaning": "經驗；經歷", "word": "experience", "distractors": ["exercise", "example", "entrance"], "mode": "normal"}, {"category": "名詞", "meaning": "知識；學問", "word": "knowledge", "distractors": ["language", "message", "package"], "mode": "normal"}, {"category": "名詞", "meaning": "語言", "word": "language", "distractors": ["knowledge", "luggage", "village"], "mode": "normal"}, {"category": "名詞", "meaning": "圖書館", "word": "library", "distractors": ["factory", "bakery", "history"], "mode": "normal"}, {"category": "名詞", "meaning": "藥；醫學", "word": "medicine", "distractors": ["machine", "magazine", "mountain"], "mode": "normal"}, {"category": "名詞", "meaning": "博物館", "word": "museum", "distractors": ["stadium", "medium", "aquarium"], "mode": "normal"}, {"category": "名詞", "meaning": "鄰居", "word": "neighbor", "distractors": ["stranger", "passenger", "teenager"], "mode": "normal"}, {"category": "名詞", "meaning": "報紙", "word": "newspaper", "distractors": ["notebook", "network", "neighbor"], "mode": "normal"}, {"category": "名詞", "meaning": "乘客；旅客", "word": "passenger", "distractors": ["stranger", "neighbor", "manager"], "mode": "normal"}, {"category": "名詞", "meaning": "行星", "word": "planet", "distractors": ["plant", "plane", "plate"], "mode": "normal"}, {"category": "名詞", "meaning": "人口", "word": "population", "distractors": ["pollution", "position", "pronunciation"], "mode": "normal"}, {"category": "名詞", "meaning": "總統；校長；總裁", "word": "president", "distractors": ["student", "parent", "accident"], "mode": "normal"}, {"category": "名詞", "meaning": "餐廳；飯店", "word": "restaurant", "distractors": ["department", "apartment", "government"], "mode": "normal"}, {"category": "名詞", "meaning": "科學", "word": "science", "distractors": ["silence", "sentence", "service"], "mode": "normal"}, {"category": "名詞", "meaning": "季節", "word": "season", "distractors": ["reason", "lesson", "person"], "mode": "normal"}, {"category": "名詞", "meaning": "秘密", "word": "secret", "distractors": ["ticket", "pocket", "jacket"], "mode": "normal"}, {"category": "名詞", "meaning": "句子", "word": "sentence", "distractors": ["science", "silence", "service"], "mode": "normal"}, {"category": "名詞", "meaning": "肩膀", "word": "shoulder", "distractors": ["soldier", "shower", "shelter"], "mode": "normal"}, {"category": "名詞", "meaning": "陌生人", "word": "stranger", "distractors": ["passenger", "neighbor", "danger"], "mode": "normal"}, {"category": "名詞", "meaning": "科目；主題", "word": "subject", "distractors": ["object", "project", "reject"], "mode": "normal"}, {"category": "名詞", "meaning": "溫度；體溫", "word": "temperature", "distractors": ["furniture", "future", "nature"], "mode": "normal"}, {"category": "名詞", "meaning": "交通；車流量", "word": "traffic", "distractors": ["topic", "picnic", "magic"], "mode": "normal"}, {"category": "名詞", "meaning": "寶藏；珍寶", "word": "treasure", "distractors": ["pleasure", "measure", "pressure"], "mode": "normal"}, {"category": "名詞", "meaning": "假期；休假", "word": "vacation", "distractors": ["station", "question", "invitation"], "mode": "normal"}, {"category": "名詞", "meaning": "蔬菜", "word": "vegetable", "distractors": ["comfortable", "table", "trouble"], "mode": "normal"}, {"category": "名詞", "meaning": "世紀（一百年）", "word": "century", "distractors": ["country", "factory", "history"], "mode": "normal"}, {"category": "名詞", "meaning": "文化", "word": "culture", "distractors": ["future", "nature", "picture"], "mode": "normal"}, {"category": "名詞", "meaning": "習慣", "word": "habit", "distractors": ["rabbit", "hobby", "human"], "mode": "normal"}, {"category": "名詞", "meaning": "嗜好；業餘愛好", "word": "hobby", "distractors": ["habit", "holiday", "honey"], "mode": "normal"}, {"category": "副詞", "meaning": "已經", "word": "already", "distractors": ["almost", "always", "altogether"], "mode": "normal"}, {"category": "副詞", "meaning": "幾乎；差不多", "word": "almost", "distractors": ["already", "always", "alone"], "mode": "normal"}, {"category": "副詞", "meaning": "仔細地；小心地", "word": "carefully", "distractors": ["certainly", "clearly", "completely"], "mode": "normal"}, {"category": "副詞", "meaning": "當然；無疑地", "word": "certainly", "distractors": ["carefully", "suddenly", "seriously"], "mode": "normal"}, {"category": "副詞", "meaning": "特別；尤其是", "word": "especially", "distractors": ["finally", "actually", "usually"], "mode": "normal"}, {"category": "副詞", "meaning": "終於；最後", "word": "finally", "distractors": ["friendly", "family", "quickly"], "mode": "normal"}, {"category": "副詞", "meaning": "然而；不過", "word": "however", "distractors": ["forever", "whenever", "wherever"], "mode": "normal"}, {"category": "副詞", "meaning": "立刻；馬上", "word": "immediately", "distractors": ["importantly", "impossibly", "independently"], "mode": "normal"}, {"category": "副詞", "meaning": "代替；反而", "word": "instead", "distractors": ["inside", "indeed", "island"], "mode": "normal"}, {"category": "副詞", "meaning": "也許；大概", "word": "perhaps", "distractors": ["probably", "practice", "purpose"], "mode": "normal"}, {"category": "副詞", "meaning": "很可能；大概", "word": "probably", "distractors": ["perhaps", "properly", "publicly"], "mode": "normal"}, {"category": "副詞", "meaning": "最近；近來", "word": "recently", "distractors": ["suddenly", "secondly", "secretly"], "mode": "normal"}, {"category": "副詞", "meaning": "很少；不常", "word": "seldom", "distractors": ["system", "bottom", "custom"], "mode": "normal"}, {"category": "副詞", "meaning": "突然地", "word": "suddenly", "distractors": ["certainly", "recently", "secondly"], "mode": "normal"}, {"category": "副詞", "meaning": "在國外；到國外", "word": "abroad", "distractors": ["aboard", "across", "around"], "mode": "normal"}]};
+
+    let config = {
+      minutesPerQuestion: 2,
+      maxQuestions: 20,
+      bufferMinutes: 3,
+      speechRate: 0.88,
+      questions: EMBEDDED_FALLBACK.questions
+    };
+
+    let deck = [];
+    let currentQ = null;
+    let correctCount = parseInt(localStorage.getItem('ns2_web_correct') || '0', 10);
+    let comboStreak = 0;
+    let locked = false;
+    let timerInterval = null;
+
+    function getWrongSet() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem('ns2_web_wrong') || '[]'));
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    function saveWrongSet(setObj) {
+      localStorage.setItem('ns2_web_wrong', JSON.stringify(Array.from(setObj)));
+    }
+
+    function playTone(freq, duration = 0.14) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function speakText(text) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = config.speechRate;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function speakCurrent() {
+      if (currentQ) speakText(currentQ.word);
+    }
+
+    function rebuildDeck() {
+      const wrongSet = getWrongSet();
+      const shuffled = [...config.questions].sort(() => Math.random() - 0.5);
+      const wrongFirst = shuffled.filter(q => wrongSet.has(q.word.toLowerCase()));
+      const rest = shuffled.filter(q => !wrongSet.has(q.word.toLowerCase()));
+      deck = [...wrongFirst, ...rest];
+    }
+
+    function nextQuestion() {
+      if (correctCount >= config.maxQuestions) {
+        document.getElementById('meaningText').textContent = `🏆 已集滿 ${config.maxQuestions} 題（${config.maxQuestions * config.minutesPerQuestion} 分鐘）上限！`;
+        document.getElementById('optionsGrid').innerHTML = '';
+        return;
+      }
+      if (deck.length === 0) rebuildDeck();
+      const item = deck.shift();
+      const wrongSet = getWrongSet();
+      const isRevenge = wrongSet.has(item.word.toLowerCase());
+
+      let pool = [...(item.distractors || [])];
+      if (pool.length < 2) {
+        const extras = config.questions
+          .map(x => x.word)
+          .filter(w => w.toLowerCase() !== item.word.toLowerCase() && !pool.includes(w))
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 2 - pool.length);
+        pool = pool.concat(extras);
+      }
+      const chosenDistractors = pool.sort(() => Math.random() - 0.5).slice(0, 2);
+      const options = [item.word, ...chosenDistractors].sort(() => Math.random() - 0.5);
+
+      currentQ = { ...item, options, isRevenge };
+
+      document.getElementById('revBadge').style.display = isRevenge ? 'inline-block' : 'none';
+      if (item.mode === 'listening') {
+        document.getElementById('catBadge').textContent = `🎧 純聽力盲測・${item.category}`;
+        document.getElementById('meaningText').textContent = '🎧 仔細聽發音，選出正確的單字！';
+        document.getElementById('speakBtn').textContent = '🔊 再聽一次發音';
+        setTimeout(() => speakText(item.word), 250);
+      } else {
+        document.getElementById('catBadge').textContent = `✨ 會考・${item.category}`;
+        document.getElementById('meaningText').textContent = `「 ${item.meaning} 」`;
+        document.getElementById('speakBtn').textContent = '🔊 聽單字發音提示';
+      }
+
+      const grid = document.getElementById('optionsGrid');
+      grid.innerHTML = '';
+      const labels = ['A', 'B', 'C'];
+      options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.textContent = `${labels[idx]}.  ${opt}`;
+        btn.onclick = () => selectOption(btn, opt);
+        grid.appendChild(btn);
+      });
+      locked = false;
+    }
+
+    function selectOption(btn, chosenWord) {
+      if (locked || !currentQ) return;
+      const isRight = chosenWord.toLowerCase() === currentQ.word.toLowerCase();
+
+      if (isRight) {
+        locked = true;
+        btn.classList.add('correct');
+        speakText(currentQ.word);
+        playTone(660, 0.12);
+        setTimeout(() => playTone(880, 0.18), 110);
+
+        const wrongSet = getWrongSet();
+        if (wrongSet.delete(currentQ.word.toLowerCase())) saveWrongSet(wrongSet);
+
+        correctCount++;
+        comboStreak++;
+        localStorage.setItem('ns2_web_correct', String(correctCount));
+
+        document.getElementById('feedbackText').textContent =
+          comboStreak >= 3
+            ? `⚡ ${comboStreak} 連勝！「${currentQ.word}」答對（+${config.minutesPerQuestion} 分鐘）`
+            : `✅ 答對啦！「${currentQ.word}」（+${config.minutesPerQuestion} 分鐘）`;
+        document.getElementById('feedbackText').style.color = '#6ee7b7';
+        updateHud();
+
+        setTimeout(() => nextQuestion(), 500);
+      } else {
+        locked = true;
+        comboStreak = 0;
+        btn.classList.add('wrong');
+        speakText(currentQ.word);
+        playTone(220, 0.25);
+
+        const wrongSet = getWrongSet();
+        wrongSet.add(currentQ.word.toLowerCase());
+        saveWrongSet(wrongSet);
+        deck.splice(Math.min(2, deck.length), 0, currentQ);
+
+        document.getElementById('feedbackText').textContent = '💥 差一點點！聽聽看發音，1.5 秒後再試一次！';
+        document.getElementById('feedbackText').style.color = '#fca5a5';
+        updateHud();
+
+        setTimeout(() => {
+          btn.classList.remove('wrong');
+          locked = false;
+        }, 1500);
+      }
+    }
+
+    function updateHud() {
+      const earned = correctCount * config.minutesPerQuestion;
+      const ratio = Math.min(1, correctCount / config.maxQuestions);
+      document.getElementById('scoreLabel').textContent =
+        `已破關 ${correctCount} / ${config.maxQuestions} 題 ＝ ⚡ ${earned} 分鐘`;
+      document.getElementById('energyFill').style.width = `${ratio * 100}%`;
+
+      let rank = '🌱 見習勇者・準備出發';
+      if (correctCount >= config.maxQuestions) rank = '🏆 傳說勇者・能量全滿！';
+      else if (ratio >= 0.75) rank = '👑 鑽石大師・即將集滿';
+      else if (ratio >= 0.50) rank = '🔥 黃金戰士・火力全開';
+      else if (ratio >= 0.25) rank = '🛡️ 銀牌騎士・漸入佳境';
+      else if (correctCount > 0) rank = '⚔️ 銅牌劍士・蓄力開戰';
+      document.getElementById('rankLabel').textContent = rank;
+
+      const comboPill = document.getElementById('comboPill');
+      if (comboStreak >= 2) {
+        comboPill.style.display = 'inline-block';
+        comboPill.textContent = `🔥 x${comboStreak} COMBO!`;
+      } else {
+        comboPill.style.display = 'none';
+      }
+
+      const settleBtn = document.getElementById('settleBtn');
+      if (correctCount > 0) {
+        settleBtn.classList.remove('disabled');
+        settleBtn.textContent = `🎮 結算啟動計時（${earned} 分鐘）`;
+      } else {
+        settleBtn.classList.add('disabled');
+        settleBtn.textContent = '🎮 結算時間（目前 0 分鐘）';
+      }
+    }
+
+    function settlePlay() {
+      if (correctCount <= 0) return;
+      const mins = correctCount * config.minutesPerQuestion;
+      correctCount = 0;
+      comboStreak = 0;
+      localStorage.setItem('ns2_web_correct', '0');
+      updateHud();
+      nextQuestion();
+      startTimerOverlay(mins);
+    }
+
+    function startTimerOverlay(displayMinutes) {
+      let remain = displayMinutes * 60;
+      const halfSec = Math.floor(remain / 2);
+      let halfWarned = false;
+      let oneMinWarned = false;
+
+      const overlay = document.getElementById('timerOverlay');
+      const clock = document.getElementById('timerClock');
+      overlay.style.display = 'flex';
+      speakText(`Mission complete! Unlocking Switch for ${displayMinutes} minutes.`);
+
+      clearInterval(timerInterval);
+      const tick = () => {
+        const m = String(Math.floor(remain / 60)).padStart(2, '0');
+        const s = String(remain % 60).padStart(2, '0');
+        clock.textContent = `${m}:${s}`;
+
+        if (!halfWarned && halfSec > 90 && remain <= halfSec) {
+          halfWarned = true;
+          speakText('Half time! Please switch players now.');
+        }
+        if (!oneMinWarned && remain <= 60 && remain > 0) {
+          oneMinWarned = true;
+          speakText('One minute left. Please save your game now.');
+        }
+        if (remain <= 0) {
+          clearInterval(timerInterval);
+          speakText('Time is up! Great job playing today.');
+          stopTimerOverlay();
+          return;
+        }
+        remain--;
+      };
+      tick();
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    function stopTimerOverlay() {
+      clearInterval(timerInterval);
+      document.getElementById('timerOverlay').style.display = 'none';
+    }
+
+    function resetProgress() {
+      const pin = prompt('請輸入家長密碼以重置：');
+      if (pin !== '924') return;
+      correctCount = 0;
+      comboStreak = 0;
+      localStorage.setItem('ns2_web_correct', '0');
+      updateHud();
+      nextQuestion();
+    }
+
+    async function initApp() {
+      try {
+        const res = await fetch(`./questions.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.questions) && data.questions.length > 0) {
+            config = { ...config, ...data };
+            localStorage.setItem('ns2_web_cached_json', JSON.stringify(data));
+            document.getElementById('syncPill').textContent = `☁️ 雲端同步 (${data.questions.length}題)`;
+          }
+        } else {
+          throw new Error('offline');
+        }
+      } catch (_) {
+        const cached = localStorage.getItem('ns2_web_cached_json');
+        if (cached) {
+          const data = JSON.parse(cached);
+          config = { ...config, ...data };
+          document.getElementById('syncPill').textContent = `📦 離線快取 (${data.questions.length}題)`;
+        } else {
+          document.getElementById('syncPill').textContent = `🛡️ 內建題庫 (${config.questions.length}題)`;
+        }
+      }
+      rebuildDeck();
+      updateHud();
+      nextQuestion();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

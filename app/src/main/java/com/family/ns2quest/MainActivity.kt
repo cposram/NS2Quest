@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.media.tv.TvContract
 import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
@@ -18,6 +20,7 @@ import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.View
+import android.view.animation.OvershootInterpolator
 import android.widget.*
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -26,18 +29,21 @@ import java.util.Locale
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     // ==========================================
-    // 家長可自訂核心參數區
+    // 家長密碼（雲端參數可由 GitHub questions.json 動態覆蓋）
     // ==========================================
-    private val MINUTES_PER_QUESTION = 2   // 每答對 1 題獲得幾分鐘
-    private val MAX_QUESTIONS = 20         // 每輪最多授權答對幾題（20題 = 40分鐘）
-    private val BUFFER_MINUTES = 3         // 結算時額外贈送的隱藏連線緩衝分鐘數
-    private val PARENT_PIN = "924"        // 家長重置與設定密碼
+    private val PARENT_PIN = "924"
     // ==========================================
+
+    private var minutesPerQuestion = 2
+    private var maxQuestions = 20
+    private var bufferMinutes = 3
+    private var speechRate = 0.88f
 
     private lateinit var tts: TextToSpeech
     private var ttsReady = false
     private var pendingSpeechWord: String? = null
     private val handler = Handler(Looper.getMainLooper())
+    private var toneGen: ToneGenerator? = null
 
     private var currentQuestion: QuizQuestion? = null
     private var correctCount = 0
@@ -47,12 +53,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     // UI 元件
     private lateinit var rootLayout: LinearLayout
     private lateinit var titleText: TextView
+    private lateinit var cloudStatusBadge: TextView
     private lateinit var comboText: TextView
+    private lateinit var heroRankText: TextView
     private lateinit var scoreFormulaText: TextView
+    private lateinit var energyFillView: View
+    private lateinit var energyEmptyView: View
     private lateinit var quizContainer: LinearLayout
     private lateinit var categoryBadgeText: TextView
+    private lateinit var revengeBadgeText: TextView
     private lateinit var meaningText: TextView
     private lateinit var hintBtn: Button
+    private lateinit var feedbackBannerText: TextView
     private val optionButtons = mutableListOf<Button>()
     private lateinit var maxReachedText: TextView
 
@@ -63,9 +75,16 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        tts = TextToSpeech(this, this)
 
-        // 讀取未結算的累積答對題數
+        // 1. 先從本機快取瞬間載入題庫與參數（零等待）
+        val initialCfg = QuestionBank.initFromCache(this)
+        applyQuestConfig(initialCfg)
+
+        // 2. 初始化語音與遊戲音效
+        tts = TextToSpeech(this, this)
+        initToneGenerator()
+
+        // 3. 讀取未結算的累積答對題數
         correctCount = prefs.getInt("saved_correct_count", 0)
 
         // 防止孩子按遙控器「返回鍵」直接跳出
@@ -76,15 +95,68 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         })
 
         buildUI()
+        cloudStatusBadge.text = initialCfg.sourceLabel
         loadNextQuestion()
         updateScoreDisplay()
+
+        // 4. 背景非同步抓取 GitHub 最新 questions.json
+        triggerCloudSync(silent = true)
+    }
+
+    private fun initToneGenerator() {
+        try {
+            toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 85)
+        } catch (_: Exception) {
+            toneGen = null
+        }
+    }
+
+    private fun playGameSfx(type: String) {
+        try {
+            when (type) {
+                "combo" -> toneGen?.startTone(ToneGenerator.TONE_CDMA_CONFIRM, 260)
+                "correct" -> toneGen?.startTone(ToneGenerator.TONE_PROP_BEEP2, 180)
+                "wrong" -> toneGen?.startTone(ToneGenerator.TONE_PROP_NACK, 240)
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun applyQuestConfig(cfg: QuestConfig) {
+        minutesPerQuestion = cfg.minutesPerQuestion
+        maxQuestions = cfg.maxQuestions
+        bufferMinutes = cfg.bufferMinutes
+        speechRate = cfg.speechRate
+        if (ttsReady) {
+            tts.setSpeechRate(speechRate)
+        }
+    }
+
+    private fun triggerCloudSync(silent: Boolean) {
+        cloudStatusBadge.text = "🔄 同步雲端題庫中..."
+        Thread {
+            val (success, cfg) = QuestionBank.syncFromCloud(this)
+            runOnUiThread {
+                applyQuestConfig(cfg)
+                cloudStatusBadge.text = cfg.sourceLabel
+                updateScoreDisplay()
+                if (success) {
+                    if (correctCount == 0 && !isCooldown) {
+                        loadNextQuestion()
+                    }
+                    if (!silent) {
+                        Toast.makeText(this, "✅ 雲端同步成功！共載入 ${cfg.totalCount} 題", Toast.LENGTH_LONG).show()
+                    }
+                } else if (!silent) {
+                    Toast.makeText(this, "⚠️ 無法連線至 GitHub，維持使用 ${cfg.sourceLabel}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
     }
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent?.getBooleanExtra("TIME_UP", false) == true) {
-            // 時間到被強制拉回時，確保累積已歸零並重載新題目
             correctCount = 0
             comboStreak = 0
             prefs.edit().putInt("saved_correct_count", 0).apply()
@@ -102,7 +174,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             tts.language = Locale.US
-            tts.setSpeechRate(0.88f)
+            tts.setSpeechRate(speechRate)
             ttsReady = true
             pendingSpeechWord?.let { word ->
                 pendingSpeechWord = null
@@ -115,11 +187,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setBackgroundColor(Color.parseColor("#0B1120"))
-            setPadding(56, 28, 56, 28)
+            setBackgroundColor(Color.parseColor("#090E1A"))
+            setPadding(48, 22, 48, 22)
         }
 
-        // 1. 頂部標題列（含「重啟程式」與「家長選單」）
+        // 1. 頂部勇者冒險標題列
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -130,46 +202,66 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         titleText = TextView(this).apply {
-            text = "⚔️ NS2 勇者會考單字試煉"
+            text = "⚔️ NS2 勇者英語試煉"
             textSize = 22f
             setTextColor(Color.parseColor("#38BDF8"))
             typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        cloudStatusBadge = TextView(this).apply {
+            textSize = 13f
+            setTextColor(Color.parseColor("#7DD3FC"))
+            background = createPillBg("#0F2942", "#0284C7", 14f)
+            setPadding(16, 6, 16, 6)
+        }
+
+        val leftSpacer = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
         }
 
         comboText = TextView(this).apply {
-            textSize = 18f
-            setTextColor(Color.parseColor("#FB923C"))
+            textSize = 16f
+            setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, 0, 20, 0)
+            background = createPillBg("#C2410C", "#FB923C", 16f)
+            setPadding(18, 6, 18, 6)
+            visibility = View.GONE
         }
 
         val restartAppBtn = Button(this).apply {
             text = "🔄 重啟程式"
-            textSize = 15f
+            textSize = 14f
             setTextColor(Color.parseColor("#E0F2FE"))
-            background = createFocusableBg("#0F2942", "#0284C7", "#FACC15")
-            setPadding(22, 10, 22, 10)
+            background = createFocusableBg("#0F2942", "#0284C7", "#FACC15", 16f)
+            setPadding(20, 8, 20, 8)
             isFocusable = true
             setOnClickListener { restartApp() }
         }
 
         val parentBtn = Button(this).apply {
             text = "⚙️ 家長選單"
-            textSize = 15f
-            setTextColor(Color.parseColor("#94A3B8"))
-            background = createFocusableBg("#1E293B", "#334155", "#FACC15")
-            setPadding(22, 10, 22, 10)
+            textSize = 14f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            background = createFocusableBg("#1E293B", "#334155", "#FACC15", 16f)
+            setPadding(20, 8, 20, 8)
             isFocusable = true
             setOnClickListener { showTvPinDialog("家長控制選單") { showParentMenu() } }
         }
 
         topBar.addView(titleText)
-        topBar.addView(comboText)
-        topBar.addView(restartAppBtn, LinearLayout.LayoutParams(
+        topBar.addView(cloudStatusBadge, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { leftMargin = 14 })
+        topBar.addView(leftSpacer)
+        topBar.addView(comboText, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { rightMargin = 14 })
+        topBar.addView(restartAppBtn, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { rightMargin = 12 })
         topBar.addView(parentBtn)
         rootLayout.addView(topBar)
 
@@ -177,10 +269,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (!Settings.canDrawOverlays(this)) {
             val permBtn = Button(this).apply {
                 text = "⚠️ 首次設定：點此開啟「顯示在其他應用程式上層」權限（時間到自動切回必備）"
-                textSize = 15f
+                textSize = 14f
                 setTextColor(Color.BLACK)
-                background = createFocusableBg("#FACC15", "#FEF08A", "#FFFFFF")
-                setPadding(24, 10, 24, 10)
+                background = createFocusableBg("#FACC15", "#FEF08A", "#FFFFFF", 16f)
+                setPadding(22, 8, 22, 8)
                 setOnClickListener {
                     startActivity(
                         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
@@ -190,38 +282,94 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             rootLayout.addView(permBtn, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = 10 })
+            ).apply { topMargin = 8 })
         }
 
-        // 2. 即時累積計分板（目前答對 X 題 × 2 分鐘 = Y 分鐘）
-        val scoreCard = LinearLayout(this).apply {
+        // 2. 勇者階級與能量蓄力槽 HUD
+        val hudCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#162032"))
+                setColor(Color.parseColor("#13203B"))
                 cornerRadius = 20f
-                setStroke(3, Color.parseColor("#38BDF8"))
+                setStroke(2, Color.parseColor("#2563EB"))
             }
-            setPadding(32, 18, 32, 18)
+            setPadding(28, 14, 28, 16)
+        }
+
+        val hudTopRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        heroRankText = TextView(this).apply {
+            textSize = 18f
+            setTextColor(Color.parseColor("#38BDF8"))
+            typeface = Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
         scoreFormulaText = TextView(this).apply {
-            textSize = 26f
+            textSize = 22f
             setTextColor(Color.parseColor("#FACC15"))
             typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
+            gravity = Gravity.END
         }
-        scoreCard.addView(scoreFormulaText)
 
-        rootLayout.addView(scoreCard, LinearLayout.LayoutParams(
+        hudTopRow.addView(heroRankText)
+        hudTopRow.addView(scoreFormulaText)
+        hudCard.addView(hudTopRow)
+
+        // 能量進度條軌道
+        val barTrack = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#090E1A"))
+                cornerRadius = 10f
+                setStroke(2, Color.parseColor("#334155"))
+            }
+            setPadding(3, 3, 3, 3)
+        }
+
+        energyFillView = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.parseColor("#06B6D4"), Color.parseColor("#3B82F6"), Color.parseColor("#FACC15"))
+            ).apply {
+                cornerRadius = 8f
+            }
+            layoutParams = LinearLayout.LayoutParams(0, 14, 0f)
+        }
+
+        energyEmptyView = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 14, 1f)
+        }
+
+        barTrack.addView(energyFillView)
+        barTrack.addView(energyEmptyView)
+        hudCard.addView(barTrack, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = 16; bottomMargin = 16 })
+        ).apply { topMargin = 10 })
 
-        // 3. 中央答題區
+        rootLayout.addView(hudCard, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 12; bottomMargin = 12 })
+
+        // 3. 中央任務卷軸答題區
         quizContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#111A2E"))
+                cornerRadius = 24f
+                setStroke(2, Color.parseColor("#1E3A8A"))
+            }
+            setPadding(32, 16, 32, 20)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
@@ -229,28 +377,53 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             )
         }
 
+        // 詞性徽章 + 錯題復仇徽章
+        val badgeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+
         categoryBadgeText = TextView(this).apply {
-            textSize = 16f
+            textSize = 15f
             setTextColor(Color.parseColor("#A5B4FC"))
             typeface = Typeface.DEFAULT_BOLD
+            background = createPillBg("#1E1B4B", "#6366F1", 16f)
+            setPadding(20, 6, 20, 6)
         }
-        quizContainer.addView(categoryBadgeText)
+
+        revengeBadgeText = TextView(this).apply {
+            text = "⚡ 錯題復仇戰"
+            textSize = 15f
+            setTextColor(Color.parseColor("#FECACA"))
+            typeface = Typeface.DEFAULT_BOLD
+            background = createPillBg("#7F1D1D", "#EF4444", 16f)
+            setPadding(18, 6, 18, 6)
+            visibility = View.GONE
+        }
+
+        badgeRow.addView(categoryBadgeText)
+        badgeRow.addView(revengeBadgeText, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { leftMargin = 12 })
+        quizContainer.addView(badgeRow)
 
         meaningText = TextView(this).apply {
             textSize = 36f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 16)
+            setPadding(0, 10, 0, 10)
         }
         quizContainer.addView(meaningText)
 
         hintBtn = Button(this).apply {
             text = "🔊 聽單字發音提示"
-            textSize = 17f
+            textSize = 16f
             setTextColor(Color.parseColor("#E0F2FE"))
-            background = createFocusableBg("#0369A1", "#0284C7", "#FACC15")
-            setPadding(32, 10, 32, 10)
+            background = createFocusableBg("#0369A1", "#0284C7", "#FACC15", 18f)
+            setPadding(30, 8, 30, 8)
+            isFocusable = true
             setOnClickListener {
                 currentQuestion?.let { speakWord(it.correctWord) }
             }
@@ -258,9 +431,23 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         quizContainer.addView(hintBtn, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = 24 })
+        ).apply { bottomMargin = 8 })
 
-        // 三個橫排單字選項按鈕
+        // 即時彈跳回饋橫幅（答對加分 / 答錯提示）
+        feedbackBannerText = TextView(this).apply {
+            text = "✨ 選擇正確英文單字，為 NS2 注入遊玩能量！"
+            textSize = 16f
+            setTextColor(Color.parseColor("#94A3B8"))
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(24, 6, 24, 6)
+        }
+        quizContainer.addView(feedbackBannerText, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = 14 })
+
+        // 三個街機風格單字選項按鈕 (A / B / C)
         val optionsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -273,30 +460,42 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         optionButtons.clear()
         for (i in 0 until 3) {
             val btn = Button(this).apply {
-                textSize = 28f
+                textSize = 26f
                 isAllCaps = false
                 setTextColor(Color.WHITE)
                 typeface = Typeface.DEFAULT_BOLD
-                background = createFocusableBg("#1E293B", "#2563EB", "#FACC15")
-                setPadding(20, 32, 20, 32)
+                background = createFocusableBg("#1E293B", "#1D4ED8", "#FACC15", 22f)
+                setPadding(20, 28, 20, 28)
                 isFocusable = true
                 setOnClickListener { onOptionSelected(i) }
+                setOnFocusChangeListener { v, hasFocus ->
+                    v.animate()
+                        .scaleX(if (hasFocus) 1.04f else 1.0f)
+                        .scaleY(if (hasFocus) 1.04f else 1.0f)
+                        .setDuration(140)
+                        .start()
+                }
             }
             val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                setMargins(16, 0, 16, 0)
+                setMargins(14, 0, 14, 0)
             }
             optionsRow.addView(btn, params)
             optionButtons.add(btn)
         }
         quizContainer.addView(optionsRow)
 
-        // 達 20 題上限時的提示字樣
+        // 達題數上限時的慶祝畫面
         maxReachedText = TextView(this).apply {
-            text = "🏆 已達成單輪最高 20 題挑戰（累積 40 分鐘）！\n請按下方綠色「結算並前往 NS2」開始遊玩！"
-            textSize = 28f
+            textSize = 26f
             setTextColor(Color.parseColor("#4ADE80"))
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#064E3B"))
+                cornerRadius = 24f
+                setStroke(3, Color.parseColor("#10B981"))
+            }
+            setPadding(32, 32, 32, 32)
             visibility = View.GONE
         }
 
@@ -314,14 +513,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = 20 }
+            ).apply { topMargin = 14 }
         }
 
         settleBtn = Button(this).apply {
-            textSize = 22f
+            textSize = 20f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(40, 22, 40, 22)
+            setPadding(36, 18, 36, 18)
             isFocusable = true
             setOnClickListener { handleSettleAndPlay() }
         }
@@ -332,10 +531,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         resetBtn = Button(this).apply {
             text = "🔄 重置下一輪"
-            textSize = 18f
+            textSize = 16f
             setTextColor(Color.parseColor("#FCA5A5"))
-            background = createFocusableBg("#3F1D24", "#7F1D1D", "#FACC15")
-            setPadding(28, 22, 28, 22)
+            background = createFocusableBg("#3F1D24", "#7F1D1D", "#FACC15", 18f)
+            setPadding(24, 18, 24, 18)
             isFocusable = true
             setOnClickListener {
                 showTvPinDialog("輸入家長密碼以重置下一輪") {
@@ -353,56 +552,150 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun loadNextQuestion() {
-        if (correctCount >= MAX_QUESTIONS) return
-        currentQuestion = QuestionBank.nextRandomQuestion()
+        if (correctCount >= maxQuestions) return
+        currentQuestion = QuestionBank.nextRandomQuestion(this)
         val q = currentQuestion!!
 
-        categoryBadgeText.text = "【國中會考字彙・${q.category}】請選出正確的英文單字"
-        meaningText.text = "「 ${q.meaning} 」"
+        // 錯題復仇標籤
+        revengeBadgeText.visibility = if (q.isRevenge) View.VISIBLE else View.GONE
 
+        // 依題型與詞性切換視覺樣式
+        if (q.mode == "listening") {
+            categoryBadgeText.text = "🎧 純聽力盲測・${q.category}"
+            categoryBadgeText.setTextColor(Color.parseColor("#F9A8D4"))
+            categoryBadgeText.background = createPillBg("#831843", "#EC4899", 16f)
+
+            meaningText.text = "🎧 仔細聽發音，選出正確的單字！"
+            meaningText.setTextColor(Color.parseColor("#FBCFE8"))
+            hintBtn.text = "🔊 再聽一次發音"
+
+            // 聽力盲測題自動播放英文發音
+            handler.postDelayed({ speakWord(q.correctWord) }, 250L)
+        } else {
+            styleCategoryBadge(q.category)
+            meaningText.text = "「 ${q.meaning} 」"
+            meaningText.setTextColor(Color.WHITE)
+            hintBtn.text = "🔊 聽單字發音提示"
+        }
+
+        val labels = listOf("A", "B", "C")
         q.options.forEachIndexed { index, word ->
-            optionButtons[index].text = word
-            optionButtons[index].background = createFocusableBg("#1E293B", "#2563EB", "#FACC15")
+            optionButtons[index].text = "${labels[index]}.  $word"
+            optionButtons[index].background = createFocusableBg("#1E293B", "#1D4ED8", "#FACC15", 22f)
             optionButtons[index].isEnabled = true
         }
         isCooldown = false
         optionButtons[0].requestFocus()
     }
 
+    private fun styleCategoryBadge(category: String) {
+        when {
+            category.contains("動") -> {
+                categoryBadgeText.text = "⚡ 會考・$category"
+                categoryBadgeText.setTextColor(Color.parseColor("#6EE7B7"))
+                categoryBadgeText.background = createPillBg("#064E3B", "#10B981", 16f)
+            }
+            category.contains("形") -> {
+                categoryBadgeText.text = "🎨 會考・$category"
+                categoryBadgeText.setTextColor(Color.parseColor("#FCD34D"))
+                categoryBadgeText.background = createPillBg("#78350F", "#F59E0B", 16f)
+            }
+            category.contains("名") -> {
+                categoryBadgeText.text = "📦 會考・$category"
+                categoryBadgeText.setTextColor(Color.parseColor("#93C5FD"))
+                categoryBadgeText.background = createPillBg("#1E3A8A", "#3B82F6", 16f)
+            }
+            else -> {
+                categoryBadgeText.text = "✨ 會考・$category"
+                categoryBadgeText.setTextColor(Color.parseColor("#D8B4FE"))
+                categoryBadgeText.background = createPillBg("#4C1D95", "#8B5CF6", 16f)
+            }
+        }
+    }
+
+    private fun showFeedbackBanner(msg: String, textColorHex: String, bgColorHex: String) {
+        feedbackBannerText.text = msg
+        feedbackBannerText.setTextColor(Color.parseColor(textColorHex))
+        feedbackBannerText.background = createPillBg(bgColorHex, textColorHex, 16f)
+        feedbackBannerText.scaleX = 0.85f
+        feedbackBannerText.scaleY = 0.85f
+        feedbackBannerText.animate()
+            .scaleX(1.0f)
+            .scaleY(1.0f)
+            .setDuration(220)
+            .setInterpolator(OvershootInterpolator())
+            .start()
+    }
+
     private fun onOptionSelected(selectedIndex: Int) {
-        if (isCooldown || correctCount >= MAX_QUESTIONS) return
+        if (isCooldown || correctCount >= maxQuestions) return
         val q = currentQuestion ?: return
 
         if (selectedIndex == q.correctIndex) {
             speakWord(q.correctWord)
+            QuestionBank.recordCorrectWord(this, q.correctWord)
+
             correctCount++
             comboStreak++
             prefs.edit().putInt("saved_correct_count", correctCount).apply()
 
+            if (comboStreak >= 3) {
+                playGameSfx("combo")
+            } else {
+                playGameSfx("correct")
+            }
+
+            isCooldown = true
+            optionButtons[selectedIndex].background = createFocusableBg("#059669", "#10B981", "#FACC15", 22f)
+            optionButtons.forEach { it.isEnabled = false }
+
+            val bannerMsg = when {
+                q.isRevenge -> "🔥 復仇成功！「${q.correctWord}」已征服（+$minutesPerQuestion 分鐘）"
+                comboStreak >= 3 -> "⚡ $comboStreak 連勝！「${q.correctWord}」答對（+$minutesPerQuestion 分鐘）"
+                else -> "✅ 答對啦！「${q.correctWord}」（+$minutesPerQuestion 分鐘能量）"
+            }
+            showFeedbackBanner(bannerMsg, "#6EE7B7", "#064E3B")
             updateScoreDisplay()
 
-            if (correctCount >= MAX_QUESTIONS) {
-                Toast.makeText(this, "🎉 太神啦！已集滿 20 題（40 分鐘）上限！", Toast.LENGTH_LONG).show()
-                settleBtn.requestFocus()
-            } else {
-                Toast.makeText(this, "✅ 答對！${q.correctWord}（+${MINUTES_PER_QUESTION} 分鐘）", Toast.LENGTH_SHORT).show()
-                loadNextQuestion()
-            }
+            handler.postDelayed({
+                if (correctCount >= maxQuestions) {
+                    isCooldown = false
+                    settleBtn.requestFocus()
+                } else {
+                    loadNextQuestion()
+                }
+            }, 480L)
         } else {
             comboStreak = 0
             updateScoreDisplay()
             isCooldown = true
+            playGameSfx("wrong")
             speakWord(q.correctWord)
-            Toast.makeText(this, "❌ 再想一下！聽聽看發音提示（冷卻 1.5 秒）", Toast.LENGTH_SHORT).show()
 
-            optionButtons[selectedIndex].background = createFocusableBg("#7F1D1D", "#991B1B", "#EF4444")
+            QuestionBank.findVocabItemByWord(q.correctWord)?.let {
+                QuestionBank.recordWrongWord(this, it)
+            }
+
+            showFeedbackBanner("💥 差一點點！聽聽看發音提示（1.5 秒後再試一次）", "#FCA5A5", "#7F1D1D")
+
+            val wrongBtn = optionButtons[selectedIndex]
+            wrongBtn.background = createFocusableBg("#7F1D1D", "#991B1B", "#EF4444", 22f)
+            wrongBtn.animate()
+                .translationX(14f)
+                .setDuration(60)
+                .withEndAction {
+                    wrongBtn.animate().translationX(-14f).setDuration(60).withEndAction {
+                        wrongBtn.animate().translationX(0f).setDuration(60).start()
+                    }.start()
+                }.start()
+
             optionButtons.forEach { it.isEnabled = false }
 
             handler.postDelayed({
                 isCooldown = false
                 optionButtons.forEachIndexed { idx, btn ->
                     btn.isEnabled = true
-                    btn.background = createFocusableBg("#1E293B", "#2563EB", "#FACC15")
+                    btn.background = createFocusableBg("#1E293B", "#1D4ED8", "#FACC15", 22f)
                     if (idx == selectedIndex) btn.requestFocus()
                 }
             }, 1500L)
@@ -410,14 +703,38 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun updateScoreDisplay() {
-        val earnedMinutes = correctCount * MINUTES_PER_QUESTION
-        scoreFormulaText.text = "目前答對：$correctCount / $MAX_QUESTIONS 題  ×  $MINUTES_PER_QUESTION 分鐘  ＝  累積 $earnedMinutes 分鐘"
+        val earnedMinutes = correctCount * minutesPerQuestion
+        val maxMinutes = maxQuestions * minutesPerQuestion
+        scoreFormulaText.text = "已破關 $correctCount / $maxQuestions 題  ×  $minutesPerQuestion 分鐘  ＝  ⚡ 累積 $earnedMinutes 分鐘"
 
-        comboText.text = if (comboStreak >= 2) "🔥 連對 $comboStreak 題！" else ""
+        val ratio = if (maxQuestions > 0) correctCount.toFloat() / maxQuestions.toFloat() else 0f
+        heroRankText.text = when {
+            correctCount >= maxQuestions -> "🏆 傳說勇者・能量全滿！"
+            ratio >= 0.75f -> "👑 鑽石大師・即將集滿"
+            ratio >= 0.50f -> "🔥 黃金戰士・火力全開"
+            ratio >= 0.25f -> "🛡️ 銀牌騎士・漸入佳境"
+            correctCount > 0 -> "⚔️ 銅牌劍士・蓄力開戰"
+            else -> "🌱 見習勇者・準備出發"
+        }
 
-        if (correctCount >= MAX_QUESTIONS) {
+        val fillWeight = ratio.coerceIn(0f, 1f)
+        val emptyWeight = (1f - fillWeight).coerceAtLeast(0.001f)
+        (energyFillView.layoutParams as LinearLayout.LayoutParams).weight = fillWeight
+        (energyEmptyView.layoutParams as LinearLayout.LayoutParams).weight = emptyWeight
+        energyFillView.requestLayout()
+        energyEmptyView.requestLayout()
+
+        if (comboStreak >= 2) {
+            comboText.visibility = View.VISIBLE
+            comboText.text = "🔥 x$comboStreak COMBO!"
+        } else {
+            comboText.visibility = View.GONE
+        }
+
+        if (correctCount >= maxQuestions) {
             quizContainer.visibility = View.GONE
             maxReachedText.visibility = View.VISIBLE
+            maxReachedText.text = "🏆 太神啦！已達成單輪最高 $maxQuestions 題挑戰（累積 $maxMinutes 分鐘）！\n請按下方綠色「結算並前往 NS2」開始遊玩！"
         } else {
             quizContainer.visibility = View.VISIBLE
             maxReachedText.visibility = View.GONE
@@ -425,10 +742,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         if (correctCount > 0) {
             settleBtn.text = "🎮 結算並前往 NS2（啟動 $earnedMinutes 分鐘）"
-            settleBtn.background = createFocusableBg("#059669", "#10B981", "#FACC15")
+            settleBtn.background = createFocusableBg("#059669", "#10B981", "#FACC15", 20f)
         } else {
             settleBtn.text = "🎮 結算並前往 NS2（目前 0 分鐘）"
-            settleBtn.background = createFocusableBg("#334155", "#475569", "#94A3B8")
+            settleBtn.background = createFocusableBg("#334155", "#475569", "#94A3B8", 20f)
         }
     }
 
@@ -439,13 +756,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
 
-        val displayMinutes = correctCount * MINUTES_PER_QUESTION
-        val actualMinutes = displayMinutes + BUFFER_MINUTES
+        val displayMinutes = correctCount * minutesPerQuestion
+        val actualMinutes = displayMinutes + bufferMinutes
 
-        // 結算後立刻將累積歸零
         correctCount = 0
         comboStreak = 0
         prefs.edit().putInt("saved_correct_count", 0).apply()
+        feedbackBannerText.text = "✨ 選擇正確英文單字，為 NS2 注入遊玩能量！"
+        feedbackBannerText.setTextColor(Color.parseColor("#94A3B8"))
+        feedbackBannerText.background = null
         loadNextQuestion()
         updateScoreDisplay()
 
@@ -454,7 +773,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun launchHdmi1WithTimer(displayMinutes: Int, actualMinutes: Int) {
         speakWord("Mission complete! Unlocking Switch for $displayMinutes minutes.")
-        Toast.makeText(this, "🚀 結算成功！開放 $displayMinutes 分鐘（含 $BUFFER_MINUTES 分鐘連線緩衝）", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "🚀 結算成功！開放 $displayMinutes 分鐘（含 $bufferMinutes 分鐘連線緩衝）", Toast.LENGTH_LONG).show()
 
         val serviceIntent = Intent(this, TimerService::class.java).apply {
             putExtra(TimerService.EXTRA_DISPLAY_MINUTES, displayMinutes)
@@ -470,14 +789,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         correctCount = 0
         comboStreak = 0
         prefs.edit().putInt("saved_correct_count", 0).apply()
+        feedbackBannerText.text = "✨ 選擇正確英文單字，為 NS2 注入遊玩能量！"
+        feedbackBannerText.setTextColor(Color.parseColor("#94A3B8"))
+        feedbackBannerText.background = null
         loadNextQuestion()
         updateScoreDisplay()
         Toast.makeText(this, "🔄 已重置！新一輪挑戰開始！", Toast.LENGTH_SHORT).show()
     }
 
-    /**
-     * 徹底冷重啟 APP 與語音引擎（保留已答對的累積題數）
-     */
     private fun restartApp() {
         Toast.makeText(this, "🔄 正在重新啟動程式與語音引擎...", Toast.LENGTH_SHORT).show()
         try {
@@ -529,7 +848,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         val result = tts.speak(word, TextToSpeech.QUEUE_FLUSH, null, "word_tts")
         if (result == TextToSpeech.ERROR) {
-            // 若 TTS 引擎因背景閒置過久而斷線，自動重新初始化並補唸
             ttsReady = false
             pendingSpeechWord = word
             reinitTts()
@@ -554,7 +872,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         val pinDisplay = TextView(this).apply {
-            text = "請輸入密碼（預設 1234）：_ _ _ _"
+            text = "請輸入家長密碼：_ _ _"
             textSize = 22f
             setTextColor(Color.parseColor("#FACC15"))
             gravity = Gravity.CENTER
@@ -579,12 +897,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 text = key
                 textSize = 18f
                 setTextColor(Color.WHITE)
-                background = createFocusableBg("#334155", "#2563EB", "#FACC15")
+                background = createFocusableBg("#334155", "#2563EB", "#FACC15", 16f)
                 setOnClickListener {
                     when (key) {
                         "清除" -> {
                             enteredPin = ""
-                            pinDisplay.text = "請輸入密碼：_ _ _ _"
+                            pinDisplay.text = "請輸入家長密碼：_ _ _"
                         }
                         "確認" -> {
                             if (enteredPin == PARENT_PIN) {
@@ -622,32 +940,53 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun showParentMenu() {
+        val wrongCount = QuestionBank.getWrongWordCount(this)
         val actions = arrayOf(
+            "🔄 立即同步雲端題庫（重新抓取 GitHub）",
             "⚡ 立即獎勵 15 分鐘（直接切 HDMI 1）",
             "🧪 測試切換至 HDMI 1（不計時）",
-            "⏭️ 跳過目前這道單字"
+            "⏭️ 跳過目前這道單字",
+            "🧹 清除錯題復仇紀錄（目前累積 $wrongCount 字）"
         )
         AlertDialog.Builder(this)
             .setTitle("家長控制選單")
             .setItems(actions) { _, which ->
                 when (which) {
-                    0 -> launchHdmi1WithTimer(15, 15 + BUFFER_MINUTES)
-                    1 -> switchToHdmi1()
-                    2 -> loadNextQuestion()
+                    0 -> triggerCloudSync(silent = false)
+                    1 -> launchHdmi1WithTimer(15, 15 + bufferMinutes)
+                    2 -> switchToHdmi1()
+                    3 -> loadNextQuestion()
+                    4 -> {
+                        QuestionBank.clearWrongWords(this)
+                        Toast.makeText(this, "🧹 已清除所有錯題復仇紀錄！", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
             .show()
     }
 
-    private fun createFocusableBg(normalHex: String, focusedHex: String, strokeHex: String): StateListDrawable {
+    private fun createPillBg(bgHex: String, strokeHex: String, radius: Float): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(Color.parseColor(bgHex))
+            cornerRadius = radius
+            setStroke(2, Color.parseColor(strokeHex))
+        }
+    }
+
+    private fun createFocusableBg(
+        normalHex: String,
+        focusedHex: String,
+        strokeHex: String,
+        radius: Float = 20f
+    ): StateListDrawable {
         val focused = GradientDrawable().apply {
             setColor(Color.parseColor(focusedHex))
-            cornerRadius = 20f
+            cornerRadius = radius
             setStroke(6, Color.parseColor(strokeHex))
         }
         val normal = GradientDrawable().apply {
             setColor(Color.parseColor(normalHex))
-            cornerRadius = 20f
+            cornerRadius = radius
             setStroke(2, Color.parseColor("#475569"))
         }
         return StateListDrawable().apply {
@@ -658,6 +997,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        try {
+            toneGen?.release()
+        } catch (_: Exception) {}
         try {
             tts.stop()
             tts.shutdown()

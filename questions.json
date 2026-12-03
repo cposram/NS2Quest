@@ -1,0 +1,1328 @@
+{
+  "minutesPerQuestion": 2,
+  "maxQuestions": 20,
+  "bufferMinutes": 3,
+  "speechRate": 0.88,
+  "questions": [
+    {
+      "category": "動詞",
+      "meaning": "決定；下定決心",
+      "word": "decide",
+      "distractors": [
+        "arrive",
+        "borrow",
+        "invite"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "到達；抵達",
+      "word": "arrive",
+      "distractors": [
+        "decide",
+        "forget",
+        "choose"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "借入；借用",
+      "word": "borrow",
+      "distractors": [
+        "lend",
+        "return",
+        "order"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "借出；把東西借給人",
+      "word": "lend",
+      "distractors": [
+        "borrow",
+        "spend",
+        "save"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "邀請",
+      "word": "invite",
+      "distractors": [
+        "invent",
+        "include",
+        "improve"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "準備",
+      "word": "prepare",
+      "distractors": [
+        "practice",
+        "protect",
+        "promise"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "練習",
+      "word": "practice",
+      "distractors": [
+        "prepare",
+        "provide",
+        "produce"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "解釋；說明",
+      "word": "explain",
+      "distractors": [
+        "expect",
+        "express",
+        "excuse"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "相信",
+      "word": "believe",
+      "distractors": [
+        "become",
+        "belong",
+        "behave"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "記得；牢記",
+      "word": "remember",
+      "distractors": [
+        "forget",
+        "repeat",
+        "receive"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "忘記",
+      "word": "forget",
+      "distractors": [
+        "remember",
+        "forgive",
+        "follow"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "了解；明白",
+      "word": "understand",
+      "distractors": [
+        "underline",
+        "undertake",
+        "introduce"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "改善；進步",
+      "word": "improve",
+      "distractors": [
+        "invent",
+        "invite",
+        "imagine"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "保護",
+      "word": "protect",
+      "distractors": [
+        "prepare",
+        "provide",
+        "promise"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "收集；蒐集",
+      "word": "collect",
+      "distractors": [
+        "correct",
+        "connect",
+        "control"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "創造；創作",
+      "word": "create",
+      "distractors": [
+        "cross",
+        "count",
+        "cover"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "發現；發覺",
+      "word": "discover",
+      "distractors": [
+        "discuss",
+        "disappear",
+        "describe"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "討論",
+      "word": "discuss",
+      "distractors": [
+        "discover",
+        "decide",
+        "design"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "期待；預料",
+      "word": "expect",
+      "distractors": [
+        "explain",
+        "express",
+        "escape"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "表達；表示",
+      "word": "express",
+      "distractors": [
+        "expect",
+        "explain",
+        "exercise"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "跟隨；遵守",
+      "word": "follow",
+      "distractors": [
+        "borrow",
+        "finish",
+        "forgive"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "猜測",
+      "word": "guess",
+      "distractors": [
+        "guide",
+        "guard",
+        "greet"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "發生",
+      "word": "happen",
+      "distractors": [
+        "hurry",
+        "handle",
+        "hang"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "想像",
+      "word": "imagine",
+      "distractors": [
+        "improve",
+        "invite",
+        "include"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "包含；包括",
+      "word": "include",
+      "distractors": [
+        "invite",
+        "invent",
+        "increase"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "注意到；察覺",
+      "word": "notice",
+      "distractors": [
+        "nod",
+        "knock",
+        "need"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "提供；主動給予",
+      "word": "offer",
+      "distractors": [
+        "order",
+        "open",
+        "own"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "點餐；命令；訂購",
+      "word": "order",
+      "distractors": [
+        "offer",
+        "obey",
+        "occur"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "承諾；答應",
+      "word": "promise",
+      "distractors": [
+        "protect",
+        "prepare",
+        "practice"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "收到；接到",
+      "word": "receive",
+      "distractors": [
+        "refuse",
+        "repeat",
+        "return"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "拒絕",
+      "word": "refuse",
+      "distractors": [
+        "receive",
+        "reduce",
+        "repair"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "重複",
+      "word": "repeat",
+      "distractors": [
+        "report",
+        "return",
+        "reply"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "解決（問題）；解答",
+      "word": "solve",
+      "distractors": [
+        "save",
+        "serve",
+        "share"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "支持；支撐",
+      "word": "support",
+      "distractors": [
+        "surprise",
+        "suppose",
+        "survive"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "選擇",
+      "word": "choose",
+      "distractors": [
+        "change",
+        "check",
+        "chase"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "攜帶；搬運",
+      "word": "carry",
+      "distractors": [
+        "catch",
+        "cause",
+        "care"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "建造；建築",
+      "word": "build",
+      "distractors": [
+        "burn",
+        "blow",
+        "break"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "修理",
+      "word": "repair",
+      "distractors": [
+        "repeat",
+        "report",
+        "return"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "分享；共用",
+      "word": "share",
+      "distractors": [
+        "shake",
+        "shine",
+        "shout"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "動詞",
+      "meaning": "節省；拯救",
+      "word": "save",
+      "distractors": [
+        "solve",
+        "serve",
+        "send"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "危險的",
+      "word": "dangerous",
+      "distractors": [
+        "delicious",
+        "different",
+        "difficult"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "方便的；便利的",
+      "word": "convenient",
+      "distractors": [
+        "comfortable",
+        "confident",
+        "common"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "舒適的；舒服的",
+      "word": "comfortable",
+      "distractors": [
+        "convenient",
+        "careful",
+        "colorful"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "美味的；好吃的",
+      "word": "delicious",
+      "distractors": [
+        "dangerous",
+        "different",
+        "diligent"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "不同的",
+      "word": "different",
+      "distractors": [
+        "difficult",
+        "diligent",
+        "dangerous"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "困難的",
+      "word": "difficult",
+      "distractors": [
+        "different",
+        "delicious",
+        "dirty"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "昂貴的",
+      "word": "expensive",
+      "distractors": [
+        "excellent",
+        "exciting",
+        "empty"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "有名的；著名的",
+      "word": "famous",
+      "distractors": [
+        "favorite",
+        "foreign",
+        "friendly"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "最喜愛的",
+      "word": "favorite",
+      "distractors": [
+        "famous",
+        "foreign",
+        "fantastic"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "外國的",
+      "word": "foreign",
+      "distractors": [
+        "famous",
+        "favorite",
+        "formal"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "友善的；親切的",
+      "word": "friendly",
+      "distractors": [
+        "lonely",
+        "lovely",
+        "lively"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "健康的",
+      "word": "healthy",
+      "distractors": [
+        "heavy",
+        "hungry",
+        "honest"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "誠實的",
+      "word": "honest",
+      "distractors": [
+        "humble",
+        "hungry",
+        "healthy"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "重要的",
+      "word": "important",
+      "distractors": [
+        "impossible",
+        "interesting",
+        "independent"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "有趣的",
+      "word": "interesting",
+      "distractors": [
+        "important",
+        "intelligent",
+        "international"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "懶惰的",
+      "word": "lazy",
+      "distractors": [
+        "crazy",
+        "dizzy",
+        "busy"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "孤單的；寂寞的",
+      "word": "lonely",
+      "distractors": [
+        "lovely",
+        "friendly",
+        "lively"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "現代的；摩登的",
+      "word": "modern",
+      "distractors": [
+        "modest",
+        "magic",
+        "major"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "緊張的；焦慮的",
+      "word": "nervous",
+      "distractors": [
+        "noisy",
+        "natural",
+        "normal"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "有禮貌的",
+      "word": "polite",
+      "distractors": [
+        "popular",
+        "possible",
+        "public"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "受歡迎的；流行的",
+      "word": "popular",
+      "distractors": [
+        "polite",
+        "possible",
+        "patient"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "可能的",
+      "word": "possible",
+      "distractors": [
+        "polite",
+        "popular",
+        "powerful"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "驕傲的；引以為榮的",
+      "word": "proud",
+      "distractors": [
+        "loud",
+        "round",
+        "crowded"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "安靜的",
+      "word": "quiet",
+      "distractors": [
+        "quick",
+        "quite",
+        "cute"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "安全的",
+      "word": "safe",
+      "distractors": [
+        "same",
+        "save",
+        "soft"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "嚴肅的；嚴重的",
+      "word": "serious",
+      "distractors": [
+        "similar",
+        "simple",
+        "special"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "相似的；類似的",
+      "word": "similar",
+      "distractors": [
+        "simple",
+        "serious",
+        "single"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "簡單的；樸素的",
+      "word": "simple",
+      "distractors": [
+        "similar",
+        "single",
+        "silent"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "特別的；特殊的",
+      "word": "special",
+      "distractors": [
+        "social",
+        "strange",
+        "stupid"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "奇怪的；陌生的",
+      "word": "strange",
+      "distractors": [
+        "strong",
+        "straight",
+        "strict"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "成功的",
+      "word": "successful",
+      "distractors": [
+        "wonderful",
+        "careful",
+        "helpful"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "糟糕的；可怕的",
+      "word": "terrible",
+      "distractors": [
+        "comfortable",
+        "possible",
+        "valuable"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "傳統的",
+      "word": "traditional",
+      "distractors": [
+        "international",
+        "national",
+        "natural"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "有用的；有幫助的",
+      "word": "useful",
+      "distractors": [
+        "careful",
+        "hopeful",
+        "painful"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "形容詞",
+      "meaning": "極好的；精彩的",
+      "word": "wonderful",
+      "distractors": [
+        "successful",
+        "colorful",
+        "powerful"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "環境",
+      "word": "environment",
+      "distractors": [
+        "equipment",
+        "excitement",
+        "experiment"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "經驗；經歷",
+      "word": "experience",
+      "distractors": [
+        "exercise",
+        "example",
+        "entrance"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "知識；學問",
+      "word": "knowledge",
+      "distractors": [
+        "language",
+        "message",
+        "package"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "語言",
+      "word": "language",
+      "distractors": [
+        "knowledge",
+        "luggage",
+        "village"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "圖書館",
+      "word": "library",
+      "distractors": [
+        "factory",
+        "bakery",
+        "history"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "藥；醫學",
+      "word": "medicine",
+      "distractors": [
+        "machine",
+        "magazine",
+        "mountain"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "博物館",
+      "word": "museum",
+      "distractors": [
+        "stadium",
+        "medium",
+        "aquarium"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "鄰居",
+      "word": "neighbor",
+      "distractors": [
+        "stranger",
+        "passenger",
+        "teenager"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "報紙",
+      "word": "newspaper",
+      "distractors": [
+        "notebook",
+        "network",
+        "neighbor"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "乘客；旅客",
+      "word": "passenger",
+      "distractors": [
+        "stranger",
+        "neighbor",
+        "manager"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "行星",
+      "word": "planet",
+      "distractors": [
+        "plant",
+        "plane",
+        "plate"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "人口",
+      "word": "population",
+      "distractors": [
+        "pollution",
+        "position",
+        "pronunciation"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "總統；校長；總裁",
+      "word": "president",
+      "distractors": [
+        "student",
+        "parent",
+        "accident"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "餐廳；飯店",
+      "word": "restaurant",
+      "distractors": [
+        "department",
+        "apartment",
+        "government"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "科學",
+      "word": "science",
+      "distractors": [
+        "silence",
+        "sentence",
+        "service"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "季節",
+      "word": "season",
+      "distractors": [
+        "reason",
+        "lesson",
+        "person"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "秘密",
+      "word": "secret",
+      "distractors": [
+        "ticket",
+        "pocket",
+        "jacket"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "句子",
+      "word": "sentence",
+      "distractors": [
+        "science",
+        "silence",
+        "service"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "肩膀",
+      "word": "shoulder",
+      "distractors": [
+        "soldier",
+        "shower",
+        "shelter"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "陌生人",
+      "word": "stranger",
+      "distractors": [
+        "passenger",
+        "neighbor",
+        "danger"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "科目；主題",
+      "word": "subject",
+      "distractors": [
+        "object",
+        "project",
+        "reject"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "溫度；體溫",
+      "word": "temperature",
+      "distractors": [
+        "furniture",
+        "future",
+        "nature"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "交通；車流量",
+      "word": "traffic",
+      "distractors": [
+        "topic",
+        "picnic",
+        "magic"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "寶藏；珍寶",
+      "word": "treasure",
+      "distractors": [
+        "pleasure",
+        "measure",
+        "pressure"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "假期；休假",
+      "word": "vacation",
+      "distractors": [
+        "station",
+        "question",
+        "invitation"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "蔬菜",
+      "word": "vegetable",
+      "distractors": [
+        "comfortable",
+        "table",
+        "trouble"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "世紀（一百年）",
+      "word": "century",
+      "distractors": [
+        "country",
+        "factory",
+        "history"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "文化",
+      "word": "culture",
+      "distractors": [
+        "future",
+        "nature",
+        "picture"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "習慣",
+      "word": "habit",
+      "distractors": [
+        "rabbit",
+        "hobby",
+        "human"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "名詞",
+      "meaning": "嗜好；業餘愛好",
+      "word": "hobby",
+      "distractors": [
+        "habit",
+        "holiday",
+        "honey"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "已經",
+      "word": "already",
+      "distractors": [
+        "almost",
+        "always",
+        "altogether"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "幾乎；差不多",
+      "word": "almost",
+      "distractors": [
+        "already",
+        "always",
+        "alone"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "仔細地；小心地",
+      "word": "carefully",
+      "distractors": [
+        "certainly",
+        "clearly",
+        "completely"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "當然；無疑地",
+      "word": "certainly",
+      "distractors": [
+        "carefully",
+        "suddenly",
+        "seriously"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "特別；尤其是",
+      "word": "especially",
+      "distractors": [
+        "finally",
+        "actually",
+        "usually"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "終於；最後",
+      "word": "finally",
+      "distractors": [
+        "friendly",
+        "family",
+        "quickly"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "然而；不過",
+      "word": "however",
+      "distractors": [
+        "forever",
+        "whenever",
+        "wherever"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "立刻；馬上",
+      "word": "immediately",
+      "distractors": [
+        "importantly",
+        "impossibly",
+        "independently"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "代替；反而",
+      "word": "instead",
+      "distractors": [
+        "inside",
+        "indeed",
+        "island"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "也許；大概",
+      "word": "perhaps",
+      "distractors": [
+        "probably",
+        "practice",
+        "purpose"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "很可能；大概",
+      "word": "probably",
+      "distractors": [
+        "perhaps",
+        "properly",
+        "publicly"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "最近；近來",
+      "word": "recently",
+      "distractors": [
+        "suddenly",
+        "secondly",
+        "secretly"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "很少；不常",
+      "word": "seldom",
+      "distractors": [
+        "system",
+        "bottom",
+        "custom"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "突然地",
+      "word": "suddenly",
+      "distractors": [
+        "certainly",
+        "recently",
+        "secondly"
+      ],
+      "mode": "normal"
+    },
+    {
+      "category": "副詞",
+      "meaning": "在國外；到國外",
+      "word": "abroad",
+      "distractors": [
+        "aboard",
+        "across",
+        "around"
+      ],
+      "mode": "normal"
+    }
+  ]
+}
